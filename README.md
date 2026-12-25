@@ -1,34 +1,36 @@
-# U-Net ile şerit bölütleme
+# Lane segmentation with U-Net
 
-Yol görüntülerinde şeritleri piksel düzeyinde ayıran bir U-Net modelinin eğitimi ve bu modelle şerit takibi. İlk sürümünü Şubat 2024'te, Türkiye ikincisi olduğumuz **TEKNOFEST Robotaksi 2024** yarışması için yazdım.
+🇹🇷 [Türkçe oku](README.tr.md)
 
-## Dosyalar
+Training code for a U-Net model that segments lanes in road images at pixel level, plus lane tracking with that model. I wrote the first version in February 2024 for the **TEKNOFEST Robotaxi 2024** competition, where our team placed second in Türkiye.
 
-| Dosya | Ne yapıyor? |
+## Files
+
+| File | What it does |
 |---|---|
-| `train.py` | 512x512 görüntü ve maskelerle U-Net eğitir |
-| `pred.py` | Eğitilen modelle videoda şeridi bulur, hedef noktayı ve direksiyon açısını hesaplar |
+| `train.py` | Trains the U-Net on 512x512 images and masks |
+| `pred.py` | Finds the lane in a video with the trained model, then calculates the target point and steering angle |
 
 ## Model
 
-- Dört kademeli kodlayıcı ve kod çözücü, 64'ten 1024'e kadar filtre
-- Aşırı öğrenmeye karşı dropout
-- Kayıp fonksiyonu: binary cross-entropy
-- Optimizasyon: Adam, öğrenme oranı 0,0001
+- Four-level encoder and decoder, with 64 to 1024 filters
+- Dropout against overfitting
+- Loss function: binary cross-entropy
+- Optimizer: Adam, learning rate 0.0001
 
-## Çalıştırma
+## Running it
 
 ```bash
 pip install tensorflow opencv-python numpy
 python train.py
 ```
 
-`train.py` içindeki görüntü, maske ve kayıt yollarını kendi bilgisayarına göre değiştir. `pred.py` ek olarak ROS ve `simple-pid` ister.
+Change the image, mask and save paths in `train.py` to match your computer. `pred.py` also needs ROS and `simple-pid`.
 
-## Bilinen sorunlar
+## Known issues
 
-- Eğitim yalnızca ilk 100 görüntüyle yapılıyor.
-- Görüntü ve maske listeleri sıralanmıyor. Eşleşmenin bozulmaması için dosya adına göre sıralanmalı.
-- Başarı ölçüsü olarak doğruluk kullanılıyor. Şerit, görüntünün küçük bir kısmı olduğu için IoU daha doğru bir ölçü olur.
-- Güncel TensorFlow sürümlerinde `Adam(lr=...)` yerine `Adam(learning_rate=...)` yazılmalı.
-- Sonuç ölçümü henüz yayınlanmadı.
+- Training uses only the first 100 images.
+- The image and mask lists are not sorted. They should be sorted by file name so that the pairs always match.
+- Accuracy is used as the metric. Lanes cover only a small part of the image, so IoU would be a better measure.
+- In current TensorFlow versions, `Adam(lr=...)` must be written as `Adam(learning_rate=...)`.
+- No measured results have been published yet.
