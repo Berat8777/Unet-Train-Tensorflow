@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.h5
+*.keras
+*.mp4

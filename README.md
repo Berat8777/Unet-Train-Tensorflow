@@ -2,6 +2,8 @@
 
 🇹🇷 [Türkçe oku](README.tr.md)
 
+[![CI](https://github.com/Berat8777/Unet-Train-Tensorflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Berat8777/Unet-Train-Tensorflow/actions/workflows/ci.yml)
+
 Training code for a U-Net model that segments lanes in road images at pixel level, plus lane tracking with that model. I wrote the first version in February 2024 for the **TEKNOFEST Robotaxi 2024** competition, where our team placed second in Türkiye.
 
 ## Files
@@ -9,7 +11,8 @@ Training code for a U-Net model that segments lanes in road images at pixel leve
 | File | What it does |
 |---|---|
 | `train.py` | Trains the U-Net on 512x512 images and masks |
-| `pred.py` | Finds the lane in a video with the trained model, then calculates the target point and steering angle |
+| `pred.py` | Finds the lane in a video or camera image with the trained model |
+| `lane.py` | Calculates the target point and steering value from the lane mask |
 
 ## Model
 
@@ -17,20 +20,22 @@ Training code for a U-Net model that segments lanes in road images at pixel leve
 - Dropout against overfitting
 - Loss function: binary cross-entropy
 - Optimizer: Adam, learning rate 0.0001
+- Metric: IoU of the lane pixels. The model with the best validation IoU is saved
 
 ## Running it
 
 ```bash
-pip install tensorflow opencv-python numpy
-python train.py
+pip install -r requirements.txt
+
+python train.py --images data/frames --masks data/lane-masks --output unet.keras
+python pred.py --model unet.keras --source road.mp4
 ```
 
-Change the image, mask and save paths in `train.py` to match your computer. `pred.py` also needs ROS and `simple-pid`.
+Each image needs a mask with the same file name, with white lanes on black. The last 20% of the images, in file name order, are used for validation. `--source 0` opens the camera, and `--output result.mp4 --no-window` writes the result to a video. `--help` lists every option of both scripts.
 
 ## Known issues
 
-- Training uses only the first 100 images.
-- The image and mask lists are not sorted. They should be sorted by file name so that the pairs always match.
-- Accuracy is used as the metric. Lanes cover only a small part of the image, so IoU would be a better measure.
-- In current TensorFlow versions, `Adam(lr=...)` must be written as `Adam(learning_rate=...)`.
+- The steering value is calculated but not sent to the vehicle.
+- The lane regions are fixed and must be adjusted again if the camera position changes.
+- Only the proportional term of the PID controller is on by default (`--pid 1.8 0 0`). The integral and derivative gains have to be tuned on the vehicle or in simulation.
 - No measured results have been published yet.

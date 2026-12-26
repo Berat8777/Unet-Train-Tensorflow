@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+[![CI](https://github.com/Berat8777/Unet-Train-Tensorflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Berat8777/Unet-Train-Tensorflow/actions/workflows/ci.yml)
+
 Yol görüntülerinde şeritleri piksel düzeyinde ayıran bir U-Net modelinin eğitimi ve bu modelle şerit takibi. İlk sürümünü Şubat 2024'te, Türkiye ikincisi olduğumuz **TEKNOFEST Robotaksi 2024** yarışması için yazdım.
 
 ## Dosyalar
@@ -9,7 +11,8 @@ Yol görüntülerinde şeritleri piksel düzeyinde ayıran bir U-Net modelinin e
 | Dosya | Ne yapıyor? |
 |---|---|
 | `train.py` | 512x512 görüntü ve maskelerle U-Net eğitir |
-| `pred.py` | Eğitilen modelle videoda şeridi bulur, hedef noktayı ve direksiyon açısını hesaplar |
+| `pred.py` | Eğitilen modelle video veya kamera görüntüsünde şeridi bulur |
+| `lane.py` | Şerit maskesinden hedef noktayı ve direksiyon değerini hesaplar |
 
 ## Model
 
@@ -17,20 +20,22 @@ Yol görüntülerinde şeritleri piksel düzeyinde ayıran bir U-Net modelinin e
 - Aşırı öğrenmeye karşı dropout
 - Kayıp fonksiyonu: binary cross-entropy
 - Optimizasyon: Adam, öğrenme oranı 0,0001
+- Başarı ölçüsü: şerit piksellerinin IoU değeri. Doğrulama IoU değeri en yüksek olan model kaydedilir
 
 ## Çalıştırma
 
 ```bash
-pip install tensorflow opencv-python numpy
-python train.py
+pip install -r requirements.txt
+
+python train.py --images veri/frames --masks veri/lane-masks --output unet.keras
+python pred.py --model unet.keras --source yol.mp4
 ```
 
-`train.py` içindeki görüntü, maske ve kayıt yollarını kendi bilgisayarına göre değiştir. `pred.py` ek olarak ROS ve `simple-pid` ister.
+Her görüntünün aynı adlı bir maskesi olmalı; maskede şerit beyaz, diğer yerler siyahtır. Dosya adı sırasındaki son %20 doğrulamaya ayrılır. `--source 0` kamerayı açar, `--output sonuc.mp4 --no-window` sonucu videoya yazar. İki betiğin bütün seçenekleri için `--help`.
 
 ## Bilinen sorunlar
 
-- Eğitim yalnızca ilk 100 görüntüyle yapılıyor.
-- Görüntü ve maske listeleri sıralanmıyor. Eşleşmenin bozulmaması için dosya adına göre sıralanmalı.
-- Başarı ölçüsü olarak doğruluk kullanılıyor. Şerit, görüntünün küçük bir kısmı olduğu için IoU daha doğru bir ölçü olur.
-- Güncel TensorFlow sürümlerinde `Adam(lr=...)` yerine `Adam(learning_rate=...)` yazılmalı.
+- Direksiyon değeri hesaplanıyor ama araca gönderilmiyor.
+- Şerit bölgeleri sabit, kamera konumu değişirse yeniden ayarlanmalı.
+- PID denetleyicinin varsayılan olarak yalnızca oransal terimi açık (`--pid 1.8 0 0`). İntegral ve türev katsayıları araçta veya simülasyonda ayarlanmalı.
 - Sonuç ölçümü henüz yayınlanmadı.
